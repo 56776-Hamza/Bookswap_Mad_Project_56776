@@ -5,18 +5,39 @@ enum BookCondition {
   likeNew, // Mint condition with zero wear
   good,    // Slightly used but well taken care of
   fair,    // Noticeable wear or markings
+  newBook, // Brand new copy
 }
 
 /// Extension to get a readable string representation of book conditions
 extension BookConditionExtension on BookCondition {
   String get displayName {
     switch (this) {
+      case BookCondition.newBook:
+        return 'Brand New';
       case BookCondition.likeNew:
         return 'Like New';
       case BookCondition.good:
         return 'Good Condition';
       case BookCondition.fair:
         return 'Fair Condition';
+    }
+  }
+
+  static BookCondition fromString(String val) {
+    switch (val.toLowerCase()) {
+      case 'new':
+      case 'brand new':
+      case 'newbook':
+        return BookCondition.newBook;
+      case 'good':
+      case 'good condition':
+        return BookCondition.good;
+      case 'fair':
+      case 'fair condition':
+        return BookCondition.fair;
+      case 'like new':
+      default:
+        return BookCondition.likeNew;
     }
   }
 }
@@ -60,6 +81,50 @@ class Book {
     this.isWishlisted = false,
     required this.distance,
   });
+
+  /// Convert Book instance to JSON Map for Database Storage
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'ownerId': ownerId,
+      'ownerName': ownerName,
+      'ownerAvatar': ownerAvatar,
+      'ownerCity': ownerCity,
+      'ownerRating': ownerRating,
+      'ownerSwaps': ownerSwaps,
+      'title': title,
+      'author': author,
+      'category': category,
+      'condition': condition.name,
+      'description': description,
+      'imageUrl': imageUrl,
+      'status': status,
+      'isWishlisted': isWishlisted,
+      'distance': distance,
+    };
+  }
+
+  /// Construct Book instance from Database JSON Map
+  factory Book.fromJson(Map<String, dynamic> json) {
+    return Book(
+      id: json['id'] ?? '',
+      ownerId: json['ownerId'] ?? '',
+      ownerName: json['ownerName'] ?? '',
+      ownerAvatar: json['ownerAvatar'] ?? '',
+      ownerCity: json['ownerCity'] ?? '',
+      ownerRating: (json['ownerRating'] as num?)?.toDouble() ?? 5.0,
+      ownerSwaps: json['ownerSwaps'] ?? 10,
+      title: json['title'] ?? '',
+      author: json['author'] ?? '',
+      category: json['category'] ?? 'General',
+      condition: BookConditionExtension.fromString(json['condition'] ?? 'likeNew'),
+      description: json['description'] ?? '',
+      imageUrl: json['imageUrl'] ?? '',
+      status: json['status'] ?? 'Available',
+      isWishlisted: json['isWishlisted'] ?? false,
+      distance: json['distance'] ?? 'Near you',
+    );
+  }
 
   /// Utility method to create a updated copy of Book with modified properties
   Book copyWith({

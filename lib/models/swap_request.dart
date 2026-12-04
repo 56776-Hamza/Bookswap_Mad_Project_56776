@@ -49,6 +49,54 @@ class SwapRequest {
     required this.createdAt,
   });
 
+  /// Convert SwapRequest to JSON map for database storage
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'targetBookId': targetBookId,
+      'targetBookTitle': targetBookTitle,
+      'targetBookAuthor': targetBookAuthor,
+      'targetBookCover': targetBookCover,
+      'targetOwnerId': targetOwnerId,
+      'targetOwnerName': targetOwnerName,
+      'requesterId': requesterId,
+      'requesterName': requesterName,
+      'requesterAvatar': requesterAvatar,
+      'offeredBookId': offeredBookId,
+      'offeredBookTitle': offeredBookTitle,
+      'offeredBookAuthor': offeredBookAuthor,
+      'offeredBookCover': offeredBookCover,
+      'status': status,
+      'message': message,
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
+
+  /// Construct SwapRequest from JSON map from database storage
+  factory SwapRequest.fromJson(Map<String, dynamic> json) {
+    return SwapRequest(
+      id: json['id'] ?? '',
+      targetBookId: json['targetBookId'] ?? '',
+      targetBookTitle: json['targetBookTitle'] ?? '',
+      targetBookAuthor: json['targetBookAuthor'] ?? '',
+      targetBookCover: json['targetBookCover'] ?? '',
+      targetOwnerId: json['targetOwnerId'] ?? '',
+      targetOwnerName: json['targetOwnerName'] ?? '',
+      requesterId: json['requesterId'] ?? '',
+      requesterName: json['requesterName'] ?? '',
+      requesterAvatar: json['requesterAvatar'] ?? '',
+      offeredBookId: json['offeredBookId'] ?? '',
+      offeredBookTitle: json['offeredBookTitle'] ?? '',
+      offeredBookAuthor: json['offeredBookAuthor'] ?? '',
+      offeredBookCover: json['offeredBookCover'] ?? '',
+      status: json['status'] ?? 'Pending',
+      message: json['message'] ?? '',
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'])
+          : DateTime.now(),
+    );
+  }
+
   /// Utility method to copy and update specific fields of a SwapRequest
   SwapRequest copyWith({
     String? id,

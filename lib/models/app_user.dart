@@ -12,7 +12,7 @@ class AppUser {
   final int swapCount;       // Total number of completed book swaps
   final int listingCount;   // Total active books listed by the user
 
-  AppUser({
+  const AppUser({
     required this.id,
     required this.name,
     required this.email,
@@ -22,6 +22,34 @@ class AppUser {
     required this.swapCount,
     required this.listingCount,
   });
+
+  /// Convert AppUser to JSON map for database storage
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'email': email,
+      'avatarUrl': avatarUrl,
+      'city': city,
+      'ratingAvg': ratingAvg,
+      'swapCount': swapCount,
+      'listingCount': listingCount,
+    };
+  }
+
+  /// Construct AppUser from JSON map
+  factory AppUser.fromJson(Map<String, dynamic> json) {
+    return AppUser(
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
+      avatarUrl: json['avatarUrl'] ?? '',
+      city: json['city'] ?? '',
+      ratingAvg: (json['ratingAvg'] as num?)?.toDouble() ?? 5.0,
+      swapCount: json['swapCount'] ?? 0,
+      listingCount: json['listingCount'] ?? 0,
+    );
+  }
 
   /// Utility method to create a updated copy of AppUser with modified fields
   AppUser copyWith({

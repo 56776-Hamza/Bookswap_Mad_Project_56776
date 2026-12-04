@@ -19,4 +19,32 @@ class ChatMessage {
     required this.timestamp,
     required this.isMe,
   });
+
+  /// Convert ChatMessage to JSON map for database storage
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'requestId': requestId,
+      'senderId': senderId,
+      'senderName': senderName,
+      'text': text,
+      'timestamp': timestamp.toIso8601String(),
+      'isMe': isMe,
+    };
+  }
+
+  /// Construct ChatMessage from JSON map
+  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    return ChatMessage(
+      id: json['id'] ?? '',
+      requestId: json['requestId'] ?? '',
+      senderId: json['senderId'] ?? '',
+      senderName: json['senderName'] ?? '',
+      text: json['text'] ?? '',
+      timestamp: json['timestamp'] != null
+          ? DateTime.parse(json['timestamp'])
+          : DateTime.now(),
+      isMe: json['isMe'] ?? false,
+    );
+  }
 }
