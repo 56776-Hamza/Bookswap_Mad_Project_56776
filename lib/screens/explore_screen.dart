@@ -15,13 +15,19 @@ import '../providers/auth_provider.dart';
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 
-  // Category list filter items
+  // Expanded category filter items for 50+ book catalog
   final List<Map<String, dynamic>> categories = const [
     {'name': 'All', 'icon': Icons.grid_view_rounded},
     {'name': 'Fiction', 'icon': Icons.auto_stories_rounded},
     {'name': 'Self Help', 'icon': Icons.psychology_rounded},
     {'name': 'Programming', 'icon': Icons.code_rounded},
     {'name': 'Science Fiction', 'icon': Icons.rocket_launch_rounded},
+    {'name': 'Business', 'icon': Icons.business_center_rounded},
+    {'name': 'History', 'icon': Icons.history_edu_rounded},
+    {'name': 'Psychology', 'icon': Icons.nature_people_rounded},
+    {'name': 'Mystery', 'icon': Icons.menu_book_rounded},
+    {'name': 'Fantasy', 'icon': Icons.auto_awesome_rounded},
+    {'name': 'Biography', 'icon': Icons.badge_rounded},
   ];
 
   /// Displays the book condition filter bottom sheet (New, Like New, Good, Fair)
@@ -74,7 +80,7 @@ class ExploreScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
-                    children: ['All', 'New', 'Like New', 'Good', 'Fair'].map((cond) {
+                    children: ['All', 'Brand New', 'Like New', 'Good Condition', 'Fair Condition'].map((cond) {
                       final isSelected = bookProvider.selectedCondition == cond;
                       return ChoiceChip(
                         label: Text(cond),
@@ -244,7 +250,7 @@ class ExploreScreen extends StatelessWidget {
                                   bookProvider.setSearchQuery(val);
                                 },
                                 decoration: const InputDecoration(
-                                  hintText: 'Search books, authors...',
+                                  hintText: 'Search 50+ books, authors...',
                                   border: InputBorder.none,
                                   focusedBorder: InputBorder.none,
                                   enabledBorder: InputBorder.none,
@@ -359,14 +365,14 @@ class ExploreScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // Latest Nearby Header
+              // Latest Nearby Header with Catalog Counter
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Latest Nearby',
+                      'Available Books (${nearby.length})',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,

@@ -9,8 +9,8 @@ import '../providers/auth_provider.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 6: Add / List New Book Screen
-/// Input form allowing users to publish new books for exchange.
-/// Includes cover photo picker placeholder, title, author, category dropdown,
+/// Input form allowing users to manually publish new books for exchange.
+/// Includes cover photo picker, custom image URL, title, author, category,
 /// condition chips, and description input.
 /// ---------------------------------------------------------------------------
 class AddBookScreen extends StatefulWidget {
@@ -24,6 +24,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _authorController = TextEditingController();
+  final _imageUrlController = TextEditingController();
   final _descriptionController = TextEditingController();
 
   String _selectedCategory = 'Fiction';
@@ -35,20 +36,39 @@ class _AddBookScreenState extends State<AddBookScreen> {
     'Self Help',
     'Programming',
     'Science Fiction',
-    'Academic',
+    'Business',
     'History',
+    'Psychology',
+    'Mystery',
+    'Fantasy',
     'Biography',
   ];
+
+  final List<String> _sampleCovers = [
+    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=400',
+    'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400',
+    'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400',
+    'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400',
+    'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=400',
+    'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&q=80&w=400',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _imageUrlController.text = _sampleCovers[0];
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _authorController.dispose();
+    _imageUrlController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
 
-  /// Form submission logic: validates input fields and adds book to BookProvider inventory
+  /// Form submission logic: validates input fields and adds book to BookProvider inventory & DatabaseService
   void _submitBook() {
     if (_formKey.currentState!.validate()) {
       setState(() {
@@ -73,7 +93,9 @@ class _AddBookScreenState extends State<AddBookScreen> {
         description: _descriptionController.text.trim().isEmpty
             ? 'No description provided.'
             : _descriptionController.text.trim(),
-        imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=400',
+        imageUrl: _imageUrlController.text.trim().isEmpty
+            ? _sampleCovers[0]
+            : _imageUrlController.text.trim(),
         status: 'Available',
         distance: '0 km away',
       );
@@ -82,7 +104,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Book listed successfully!'),
+          content: Text('Book listed successfully in database catalog!'),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -98,7 +120,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
-        title: const Text('Add New Book'),
+        title: const Text('Add / List New Book'),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -109,50 +131,91 @@ class _AddBookScreenState extends State<AddBookScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Image Upload Placeholder Box
-                GestureDetector(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Photo selected from gallery.')),
-                    );
-                  },
+                // Cover Image Preview & Sample Selector
+                const Text(
+                  'Book Cover Image',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 8),
+                Center(
                   child: Container(
-                    width: double.infinity,
-                    height: 160,
+                    width: 140,
+                    height: 180,
                     decoration: BoxDecoration(
                       color: isDark ? AppColors.darkSurface : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.primary,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight.withValues(alpha: 0.3),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.add_a_photo_rounded,
-                            color: AppColors.primary,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Tap to add cover photo',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primary, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 8,
                         ),
                       ],
                     ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        _imageUrlController.text.trim(),
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.menu_book_rounded, color: AppColors.primary, size: 40),
+                                SizedBox(height: 8),
+                                Text('Cover Preview', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              ],
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Select a preset cover or enter an image URL:',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 60,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _sampleCovers.length,
+                    itemBuilder: (context, index) {
+                      final url = _sampleCovers[index];
+                      final isSelected = _imageUrlController.text == url;
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _imageUrlController.text = url;
+                          });
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          width: 45,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isSelected ? AppColors.primary : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.network(url, fit: BoxFit.cover),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _imageUrlController,
+                  onChanged: (val) => setState(() {}),
+                  decoration: const InputDecoration(
+                    hintText: 'Or paste image URL...',
+                    prefixIcon: Icon(Icons.link_rounded),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -166,7 +229,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
                 TextFormField(
                   controller: _titleController,
                   validator: (value) =>
-                      value == null || value.isEmpty ? 'Please enter book title' : null,
+                      value == null || value.trim().isEmpty ? 'Please enter book title' : null,
                   decoration: const InputDecoration(
                     hintText: 'e.g. Atomic Habits',
                     prefixIcon: Icon(Icons.book_rounded),
@@ -183,7 +246,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
                 TextFormField(
                   controller: _authorController,
                   validator: (value) =>
-                      value == null || value.isEmpty ? 'Please enter author name' : null,
+                      value == null || value.trim().isEmpty ? 'Please enter author name' : null,
                   decoration: const InputDecoration(
                     hintText: 'e.g. James Clear',
                     prefixIcon: Icon(Icons.person_outline_rounded),

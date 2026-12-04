@@ -50,9 +50,9 @@ class BookProvider extends ChangeNotifier {
     }).toList();
   }
 
-  /// Recommended books section
+  /// Recommended books section (takes top 8 books)
   List<Book> get recommendedBooks {
-    return _books.where((b) => b.ownerId != 'u_xyz').take(4).toList();
+    return _books.where((b) => b.ownerId != 'u_xyz').take(8).toList();
   }
 
   /// Nearby books section
