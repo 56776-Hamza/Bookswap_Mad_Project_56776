@@ -13,6 +13,8 @@ import '../screens/wishlist_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/edit_profile_screen.dart';
+import '../screens/about_screen.dart';
+import '../screens/help_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// AppRouter: Central GoRouter configuration for page navigation
@@ -37,7 +39,7 @@ class AppRouter {
         path: '/login',
         builder: (context, state) => const LoginScreen(),
       ),
-      // 4. Main Navigation Container Route (Bottom Navigation Bar)
+      // 4. Main Navigation Container Route (Bottom Navigation Bar & Side Drawer)
       GoRoute(
         path: '/main',
         builder: (context, state) {
@@ -99,6 +101,16 @@ class AppRouter {
       GoRoute(
         path: '/edit-profile',
         builder: (context, state) => const EditProfileScreen(),
+      ),
+      // 14. About Screen Route (Handout Named Route '/about')
+      GoRoute(
+        path: '/about',
+        builder: (context, state) => const AboutScreen(),
+      ),
+      // 15. Help Screen Route (Handout Named Route '/help')
+      GoRoute(
+        path: '/help',
+        builder: (context, state) => const HelpScreen(),
       ),
     ],
   );

@@ -8,6 +8,7 @@ import '../providers/book_provider.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 5: Book Details Screen
+/// Demonstrates Student Handout Program 3: Hero Animation Destination
 /// Complete details screen displaying cover image, title, author, condition,
 /// owner profile card, description, and request swap action button.
 /// ---------------------------------------------------------------------------
@@ -75,7 +76,7 @@ class BookDetailsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Book Cover Image Container
+            // Book Cover Image Container with Hero Shared Tag Animation
             Center(
               child: Container(
                 width: 180,
@@ -92,21 +93,25 @@ class BookDetailsScreen extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Image.network(
-                    book.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: AppColors.primary,
-                        child: Center(
-                          child: Text(
-                            book.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  // Student Handout Program 3: Hero Animation Shared Tag
+                  child: Hero(
+                    tag: 'book-cover-${book.id}',
+                    child: Image.network(
+                      book.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: AppColors.primary,
+                          child: Center(
+                            child: Text(
+                              book.title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -275,7 +280,7 @@ class BookDetailsScreen extends StatelessWidget {
         ),
       ),
 
-      // Sticky Bottom Action Button for Swap Request
+      // Sticky Bottom Action Button for Swap Request (Student Handout Program 1: Navigator.push)
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(

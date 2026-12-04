@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 
 /// ---------------------------------------------------------------------------
 /// BookCard Widget: Display card for book grid and recommendation lists
+/// Demonstrates Student Handout Program 3: Hero Animation (Shared Tag Animation)
 /// Displays cover image, title, author, category badge, and wishlist toggle button
 /// ---------------------------------------------------------------------------
 class BookCard extends StatelessWidget {
@@ -43,41 +44,45 @@ class BookCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Book Image Container with Heart Wishlist Overlay
+            // Book Image Container with Hero Animation Tag & Heart Wishlist Overlay
             Stack(
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                   child: AspectRatio(
                     aspectRatio: 0.85,
-                    child: Image.network(
-                      book.imageUrl,
-                      fit: BoxFit.cover,
-                      // Fallback gradient decoration if network image fails to load
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF2E7D32), Color(0xFF1E6F5C)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                    // Student Handout Program 3: Hero Animation Shared Tag
+                    child: Hero(
+                      tag: 'book-cover-${book.id}',
+                      child: Image.network(
+                        book.imageUrl,
+                        fit: BoxFit.cover,
+                        // Fallback gradient decoration if network image fails to load
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(0xFF2E7D32), Color(0xFF1E6F5C)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
                             ),
-                          ),
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                book.title,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Text(
+                                  book.title,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),

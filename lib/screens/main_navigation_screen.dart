@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
+import '../providers/auth_provider.dart';
 import '../providers/swap_provider.dart';
+import 'about_screen.dart';
 import 'explore_screen.dart';
+import 'help_screen.dart';
 import 'manage_requests_screen.dart';
 import 'profile_screen.dart';
 import 'wishlist_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// Main Navigation Shell Screen
-/// Persistent container hosting the 4 primary tabs (Explore, Wishlist, Requests, Profile)
-/// with a centered FloatingActionButton (+ Add Book) and bottom notched navigation bar.
+/// Demonstrates Student Handout Programs 4, 5, and 7:
+/// - Program 4: Bottom Navigation Page Indexing & setState
+/// - Program 5: BottomAppBar with CircularNotchedRectangle & docked FloatingActionButton
+/// - Program 7: Side Drawer Navigation with UserAccountsDrawerHeader & ListView
 /// ---------------------------------------------------------------------------
 class MainNavigationScreen extends StatefulWidget {
   final int initialIndex; // Initial active tab index
@@ -34,10 +39,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _currentIndex = widget.initialIndex;
   }
 
+  /// Helper method from Handout Program 7: Closes drawer and pushes destination page
+  void _openPage(Widget page) {
+    Navigator.pop(context); // Close the drawer
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => page),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final authProvider = Provider.of<AuthProvider>(context);
     final swapProvider = Provider.of<SwapProvider>(context);
+    final user = authProvider.currentUser;
     final pendingCount = swapProvider.incomingRequests.where((r) => r.status == 'Pending').length;
 
     // Tab pages held in memory via IndexedStack
@@ -49,20 +65,110 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ];
 
     return Scaffold(
+      // Student Handout Program 7: Side Drawer with ListView & UserAccountsDrawerHeader
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            UserAccountsDrawerHeader(
+              decoration: const BoxDecoration(color: AppColors.primary),
+              accountName: Text(
+                user.name,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+              accountEmail: const Text('xyz@example.com'),
+              currentAccountPicture: CircleAvatar(
+                backgroundColor: Colors.white,
+                child: ClipOval(
+                  child: Image.network(
+                    user.avatarUrl,
+                    width: 64,
+                    height: 64,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.person, size: 40, color: AppColors.primary),
+                  ),
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.explore_rounded, color: AppColors.primary),
+              title: const Text('Explore Books'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentIndex = 0);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.favorite_rounded, color: AppColors.primary),
+              title: const Text('Saved Wishlist'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentIndex = 1);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_horizontal_circle_rounded, color: AppColors.primary),
+              title: const Text('Swap Requests'),
+              trailing: pendingCount > 0
+                  ? Badge(label: Text('$pendingCount'))
+                  : null,
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentIndex = 2);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_rounded, color: AppColors.primary),
+              title: const Text('My Profile'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentIndex = 3);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications_rounded, color: AppColors.primary),
+              title: const Text('Notifications'),
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/notifications');
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.info_outline_rounded, color: AppColors.primary),
+              title: const Text('About BookSwap'),
+              onTap: () => _openPage(const AboutScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.help_outline_rounded, color: AppColors.primary),
+              title: const Text('Help & Support'),
+              onTap: () => _openPage(const HelpScreen()),
+            ),
+          ],
+        ),
+      ),
       body: IndexedStack(
         index: _currentIndex,
         children: pages,
       ),
-      // Centered FloatingActionButton for listing new books
+      // Student Handout Program 5: Centered Docked FloatingActionButton
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
         onPressed: () {
+          // Handout Program 5: Displays temporary SnackBar notification
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Opening Add New Book Screen...'),
+              duration: Duration(seconds: 1),
+            ),
+          );
           context.push('/add-book');
         },
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      // Bottom Navigation Bar with notch cutout for the FloatingActionButton
+      // Student Handout Program 5: BottomAppBar with CircularNotchedRectangle
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,

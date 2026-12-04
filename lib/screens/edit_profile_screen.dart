@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/custom_button.dart';
 import '../providers/auth_provider.dart';
+import 'city_selection_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 13: Edit Profile Screen
-/// Form allowing users to update their name and location (City only for privacy).
+/// Demonstrates Handout Bonus Example: Returning Data from a Screen with `await Navigator.push`
 /// ---------------------------------------------------------------------------
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -33,6 +34,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController.dispose();
     _cityController.dispose();
     super.dispose();
+  }
+
+  /// Handout Bonus Example: Awaits returning data from CitySelectionScreen
+  Future<void> _pickCity() async {
+    final String? selectedCity = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (context) => const CitySelectionScreen()),
+    );
+
+    // After an await, check context.mounted as stated in Student Handout
+    if (!mounted) return;
+
+    if (selectedCity != null && selectedCity.isNotEmpty) {
+      setState(() {
+        _cityController.text = selectedCity;
+      });
+    }
   }
 
   /// Saves modified user profile fields and updates AuthProvider state
@@ -122,7 +140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 20),
 
-              // City Location Field (Privacy Rule: City Only)
+              // City Location Field with Pick City Action Button (Return Data from Screen)
               const Text(
                 'City / Area (Privacy Protected)',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -130,9 +148,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 8),
               TextField(
                 controller: _cityController,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.location_city_rounded),
-                  helperText: 'Only your city will be displayed to other users for privacy.',
+                readOnly: true,
+                onTap: _pickCity,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.location_city_rounded),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                    onPressed: _pickCity,
+                  ),
+                  helperText: 'Tap to pick city location (Demonstrates returning data from screen).',
                 ),
               ),
               const SizedBox(height: 40),
