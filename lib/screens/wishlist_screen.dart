@@ -53,7 +53,7 @@ class WishlistScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                childAspectRatio: 0.68,
+                childAspectRatio: 0.65,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 14,
               ),

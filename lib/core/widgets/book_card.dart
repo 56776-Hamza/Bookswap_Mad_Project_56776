@@ -5,7 +5,7 @@ import '../theme/app_colors.dart';
 /// ---------------------------------------------------------------------------
 /// BookCard Widget: Display card for book grid and recommendation lists
 /// Demonstrates Student Handout Program 3: Hero Animation (Shared Tag Animation)
-/// Displays cover image, title, author, category badge, and wishlist toggle button
+/// Sleek, modern, and aesthetic design with overflow protection.
 /// ---------------------------------------------------------------------------
 class BookCard extends StatelessWidget {
   final Book book;                 // Book data object to display
@@ -31,33 +31,35 @@ class BookCard extends StatelessWidget {
           color: isDark ? AppColors.darkSurface : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            color: isDark ? AppColors.darkBorder : Colors.grey.shade200,
+            width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.3)
+                  : Colors.grey.withValues(alpha: 0.1),
+              blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Book Image Container with Hero Animation Tag & Heart Wishlist Overlay
+            // Book Cover Image with Hero Tag & Heart Overlay
             Stack(
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                   child: AspectRatio(
-                    aspectRatio: 0.85,
-                    // Student Handout Program 3: Hero Animation Shared Tag
+                    aspectRatio: 1.05, // Sleek proportion for cover preview
                     child: Hero(
                       tag: 'book-cover-${book.id}',
                       child: Image.network(
                         book.imageUrl,
                         fit: BoxFit.cover,
-                        // Fallback gradient decoration if network image fails to load
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
                             decoration: const BoxDecoration(
@@ -76,6 +78,7 @@ class BookCard extends StatelessWidget {
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
@@ -86,7 +89,7 @@ class BookCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Wishlist Heart Button Overlay
+                // Floating Wishlist Heart Button
                 Positioned(
                   top: 8,
                   right: 8,
@@ -95,30 +98,31 @@ class BookCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.85),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 4,
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 6,
                           ),
                         ],
                       ),
                       child: Icon(
-                        book.isWishlisted ? Icons.favorite : Icons.favorite_border,
-                        size: 18,
-                        color: book.isWishlisted ? Colors.red : Colors.grey[600],
+                        book.isWishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        size: 16,
+                        color: book.isWishlisted ? Colors.redAccent : Colors.grey[400],
                       ),
                     ),
                   ),
                 ),
               ],
             ),
-            // Book Details Section (Title, Author, Category Chip)
+            // Text Content Section (Title, Author, Category Badge, Distance)
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     book.title,
@@ -126,7 +130,7 @@ class BookCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontSize: 14,
                       color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                     ),
                   ),
@@ -136,26 +140,46 @@ class BookCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  // Category Badge Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.chipBackgroundDark : AppColors.chipBackgroundLight,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      book.category,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.primaryLight : AppColors.primary,
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Category Badge Pill
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.primary.withValues(alpha: 0.2)
+                                : AppColors.primaryLight.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            book.category,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? AppColors.primaryLight : AppColors.primary,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      // Distance Label
+                      Text(
+                        book.distance,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

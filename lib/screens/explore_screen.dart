@@ -334,7 +334,7 @@ class ExploreScreen extends StatelessWidget {
 
               // Recommended Horizontal Scrollable Book Cards List
               SizedBox(
-                height: 250,
+                height: 255,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -397,7 +397,7 @@ class ExploreScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 0.68,
+                    childAspectRatio: 0.65,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
                   ),
