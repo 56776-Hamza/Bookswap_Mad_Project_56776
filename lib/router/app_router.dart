@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../screens/splash_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/signup_screen.dart';
 import '../screens/main_navigation_screen.dart';
 import '../screens/book_details_screen.dart';
 import '../screens/add_book_screen.dart';
@@ -38,6 +39,11 @@ class AppRouter {
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      // 3b. Sign Up Route
+      GoRoute(
+        path: '/signup',
+        builder: (context, state) => const SignupScreen(),
       ),
       // 4. Main Navigation Container Route (Bottom Navigation Bar & Side Drawer)
       GoRoute(

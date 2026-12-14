@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
+import '../providers/auth_provider.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 1: Splash Screen
@@ -21,10 +23,15 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Start a 3-second timer to auto-navigate to onboarding screen
+    // Start a 3-second timer to auto-navigate
     _timer = Timer(const Duration(seconds: 3), () {
       if (mounted) {
-        context.go('/onboarding');
+        final auth = Provider.of<AuthProvider>(context, listen: false);
+        if (auth.isLoggedIn) {
+          context.go('/main');
+        } else {
+          context.go('/onboarding');
+        }
       }
     });
   }

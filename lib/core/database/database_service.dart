@@ -16,6 +16,7 @@ class DatabaseService {
   static const String _keySwapRequests = 'db_swap_requests';
   static const String _keyChatMessages = 'db_chat_messages';
   static const String _keyUser = 'db_user';
+  static const String _keyAllUsersMap = 'db_all_users_map';
   static const String _keyThemeMode = 'db_theme_dark';
   static const String _keyDbVersion = 'db_version';
   
@@ -794,8 +795,41 @@ class DatabaseService {
   }
 
   // ---------------------------------------------------------------------------
-  // 5. USER PROFILE & THEME PERSISTENCE
+  // 5. USER PROFILE, AUTH & THEME PERSISTENCE
   // ---------------------------------------------------------------------------
+
+  /// Register a new user in the local database mock
+  Future<bool> registerUserLocally(String email, String password, AppUser user) async {
+    final mapStr = _prefs?.getString(_keyAllUsersMap) ?? '{}';
+    Map<String, dynamic> authMap = jsonDecode(mapStr);
+
+    if (authMap.containsKey(email)) {
+      return false; // Email already registered
+    }
+
+    authMap[email] = {
+      'password': password,
+      'user': user.toJson(),
+    };
+
+    await _prefs?.setString(_keyAllUsersMap, jsonEncode(authMap));
+    return true;
+  }
+
+  /// Verify credentials and return the matched user if valid
+  Future<AppUser?> loginUserLocally(String email, String password) async {
+    final mapStr = _prefs?.getString(_keyAllUsersMap) ?? '{}';
+    Map<String, dynamic> authMap = jsonDecode(mapStr);
+
+    if (!authMap.containsKey(email)) return null;
+
+    final data = authMap[email] as Map<String, dynamic>;
+    if (data['password'] == password) {
+      return AppUser.fromJson(data['user']);
+    }
+
+    return null; // Invalid password
+  }
 
   /// Fetch stored AppUser or return default user
   Future<AppUser> getUser() async {
@@ -805,6 +839,7 @@ class DatabaseService {
         return AppUser.fromJson(jsonDecode(jsonString));
       } catch (_) {}
     }
+    // Return null user or default dummy
     return const AppUser(
       id: 'u_xyz',
       name: 'XYZ',
@@ -817,9 +852,14 @@ class DatabaseService {
     );
   }
 
-  /// Save user profile
+  /// Save currently logged-in user profile
   Future<void> saveUser(AppUser user) async {
     await _prefs?.setString(_keyUser, jsonEncode(user.toJson()));
+  }
+
+  /// Remove currently logged-in user (logout)
+  Future<void> removeUser() async {
+    await _prefs?.remove(_keyUser);
   }
 
   /// Save Theme Mode (true = Dark, false = Light)

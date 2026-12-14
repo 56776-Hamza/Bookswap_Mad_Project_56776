@@ -5,11 +5,6 @@ import '../core/theme/app_colors.dart';
 import '../core/widgets/custom_button.dart';
 import '../providers/auth_provider.dart';
 
-/// ---------------------------------------------------------------------------
-/// Screen 3: Login & Authentication Screen
-/// Multi-option authentication supporting One-Tap Google Sign-In, Email Sign-In,
-/// and Account Creation flows.
-/// ---------------------------------------------------------------------------
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -18,9 +13,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  
   bool _showEmailFields = false;
+  bool _isPasswordVisible = false;
+  bool _isLoading = false;
+  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -29,15 +29,28 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// Handles user login verification and navigates to the main app dashboard
-  void _handleLogin() {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (_emailController.text.isNotEmpty) {
-      authProvider.login(_emailController.text, _passwordController.text);
-    } else {
-      authProvider.loginWithGoogle();
+  Future<void> _handleEmailLogin() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() => _isLoading = true);
+      
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final errorMsg = await authProvider.login(
+        _emailController.text,
+        _passwordController.text,
+      );
+
+      setState(() => _isLoading = false);
+
+      if (errorMsg == null) {
+        if (!mounted) return;
+        context.go('/main');
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+        );
+      }
     }
-    context.go('/main');
   }
 
   @override
@@ -123,87 +136,111 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 36),
 
-              // Toggle between Email Form and Choice Buttons
-              if (_showEmailFields) ...[
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    hintText: 'Email Address',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Password',
-                    prefixIcon: Icon(Icons.lock_outline),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                PrimaryButton(
-                  text: 'Sign In',
-                  onPressed: _handleLogin,
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _showEmailFields = false;
-                    });
-                  },
-                  child: const Text('Back to options'),
-                ),
-              ] else ...[
-                // Google Sign In Option
-                CustomOutlinedButton(
-                  text: 'Continue with Google',
-                  leading: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Text(
-                      'G',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                        fontSize: 18,
+              if (_showEmailFields)
+                Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return 'Email is required';
+                          if (!RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+").hasMatch(value)) {
+                            return 'Enter a valid email address';
+                          }
+                          return null;
+                        },
+                        decoration: const InputDecoration(
+                          hintText: 'Email Address',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: !_isPasswordVisible,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'Password is required';
+                          return null;
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off),
+                            onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _rememberMe,
+                                activeColor: AppColors.primary,
+                                onChanged: (val) => setState(() => _rememberMe = val!),
+                              ),
+                              const Text('Remember me', style: TextStyle(fontSize: 13)),
+                            ],
+                          ),
+                          TextButton(
+                            onPressed: () {}, // Optional feature later
+                            child: const Text('Forgot Password?', style: TextStyle(fontSize: 13, color: AppColors.primary)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      PrimaryButton(
+                        text: 'Sign In',
+                        isLoading: _isLoading,
+                        onPressed: _handleEmailLogin,
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () => setState(() => _showEmailFields = false),
+                        child: const Text('Back to options'),
+                      ),
+                    ],
                   ),
-                  onPressed: () {
-                    Provider.of<AuthProvider>(context, listen: false).loginWithGoogle();
-                    context.go('/main');
-                  },
+                )
+              else
+                Column(
+                  children: [
+                    CustomOutlinedButton(
+                      text: 'Continue with Google',
+                      leading: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(shape: BoxShape.circle),
+                        child: const Text(
+                          'G',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 18),
+                        ),
+                      ),
+                      onPressed: () async {
+                        final auth = Provider.of<AuthProvider>(context, listen: false);
+                        await auth.loginWithGoogle();
+                        if (mounted) context.go('/main');
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    CustomOutlinedButton(
+                      text: 'Sign in with Email',
+                      leading: const Icon(Icons.email_outlined, color: AppColors.lightTextPrimary),
+                      onPressed: () => setState(() => _showEmailFields = true),
+                    ),
+                    const SizedBox(height: 14),
+                    PrimaryButton(
+                      text: 'Create New Account',
+                      onPressed: () => context.push('/signup'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-
-                // Email Sign In Option
-                CustomOutlinedButton(
-                  text: 'Sign in with Email',
-                  leading: const Icon(Icons.email_outlined, color: AppColors.lightTextPrimary),
-                  onPressed: () {
-                    setState(() {
-                      _showEmailFields = true;
-                    });
-                  },
-                ),
-                const SizedBox(height: 14),
-
-                // Create Account Option
-                PrimaryButton(
-                  text: 'Create New Account',
-                  onPressed: () {
-                    _handleLogin();
-                  },
-                ),
-              ],
 
               const SizedBox(height: 40),
-              // Footer Terms & Privacy Statement
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
