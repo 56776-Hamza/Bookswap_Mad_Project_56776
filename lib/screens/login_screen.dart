@@ -223,7 +223,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: () async {
                         final auth = Provider.of<AuthProvider>(context, listen: false);
                         await auth.loginWithGoogle();
-                        if (mounted) context.go('/main');
+                        if (context.mounted) {
+                          context.go('/main');
+                        }
                       },
                     ),
                     const SizedBox(height: 14),
