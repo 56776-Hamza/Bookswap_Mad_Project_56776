@@ -45,12 +45,12 @@ class _AddBookScreenState extends State<AddBookScreen> {
   ];
 
   final List<String> _sampleCovers = [
-    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&q=80&w=400',
+    'https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg', // Atomic Habits
+    'https://covers.openlibrary.org/b/isbn/9780374533557-L.jpg', // Thinking Fast & Slow
+    'https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg', // Clean Code
+    'https://covers.openlibrary.org/b/isbn/9780441172719-L.jpg', // Dune
+    'https://covers.openlibrary.org/b/isbn/9780062315007-L.jpg', // The Alchemist
+    'https://covers.openlibrary.org/b/isbn/9780307887894-L.jpg', // The Lean Startup
   ];
 
   @override
