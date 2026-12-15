@@ -109,14 +109,15 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Settings & Navigation ListTile Options Box
-            Container(
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkSurface : Colors.white,
+            Material(
+              color: isDark ? AppColors.darkSurface : Colors.white,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
+                side: BorderSide(
                   color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 ),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   _buildListTile(
