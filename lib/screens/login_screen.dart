@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           return null;
                         },
                         decoration: const InputDecoration(
-                          hintText: 'Email Address',
+                          labelText: 'Email Address',
                           prefixIcon: Icon(Icons.email_outlined),
                         ),
                       ),
@@ -165,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           return null;
                         },
                         decoration: InputDecoration(
-                          hintText: 'Password',
+                          labelText: 'Password',
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off),

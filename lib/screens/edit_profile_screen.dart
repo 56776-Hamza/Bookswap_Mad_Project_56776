@@ -134,7 +134,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 8),
               TextField(
                 controller: _nameController,
+                textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
+                  labelText: 'Full Name',
                   prefixIcon: Icon(Icons.person_outline_rounded),
                 ),
               ),
@@ -151,6 +153,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 readOnly: true,
                 onTap: _pickCity,
                 decoration: InputDecoration(
+                  labelText: 'City / Area',
                   prefixIcon: const Icon(Icons.location_city_rounded),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),

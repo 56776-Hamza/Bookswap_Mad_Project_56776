@@ -81,7 +81,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'xyz • ${user.city}',
+                    '${user.email} • ${user.city}',
                     style: TextStyle(
                       fontSize: 14,
                       color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,

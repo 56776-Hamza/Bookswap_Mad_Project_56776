@@ -214,7 +214,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
                   controller: _imageUrlController,
                   onChanged: (val) => setState(() {}),
                   decoration: const InputDecoration(
-                    hintText: 'Or paste image URL...',
+                    labelText: 'Or paste image URL...',
                     prefixIcon: Icon(Icons.link_rounded),
                   ),
                 ),
@@ -228,10 +228,11 @@ class _AddBookScreenState extends State<AddBookScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _titleController,
+                  textCapitalization: TextCapitalization.words,
                   validator: (value) =>
                       value == null || value.trim().isEmpty ? 'Please enter book title' : null,
                   decoration: const InputDecoration(
-                    hintText: 'e.g. Atomic Habits',
+                    labelText: 'Book Title (e.g. Atomic Habits)',
                     prefixIcon: Icon(Icons.book_rounded),
                   ),
                 ),
@@ -245,10 +246,11 @@ class _AddBookScreenState extends State<AddBookScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _authorController,
+                  textCapitalization: TextCapitalization.words,
                   validator: (value) =>
                       value == null || value.trim().isEmpty ? 'Please enter author name' : null,
                   decoration: const InputDecoration(
-                    hintText: 'e.g. James Clear',
+                    labelText: 'Author (e.g. James Clear)',
                     prefixIcon: Icon(Icons.person_outline_rounded),
                   ),
                 ),
@@ -319,8 +321,10 @@ class _AddBookScreenState extends State<AddBookScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _descriptionController,
+                  textCapitalization: TextCapitalization.sentences,
                   maxLines: 4,
                   decoration: const InputDecoration(
+                    labelText: 'Description',
                     hintText: 'Describe the book condition, edition, or exchange preference...',
                     alignLabelWithHint: true,
                   ),

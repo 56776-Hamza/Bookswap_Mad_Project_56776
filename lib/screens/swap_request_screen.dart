@@ -317,9 +317,12 @@ class _SwapRequestScreenState extends State<SwapRequestScreen> {
               const SizedBox(height: 10),
               TextField(
                 controller: _messageController,
+                textCapitalization: TextCapitalization.sentences,
                 maxLines: 3,
                 decoration: const InputDecoration(
+                  labelText: 'Message',
                   hintText: 'Say hi or propose a convenient location for swap...',
+                  alignLabelWithHint: true,
                 ),
               ),
               const SizedBox(height: 36),

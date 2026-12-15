@@ -98,9 +98,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
                 TextFormField(
                   controller: _nameController,
+                  textCapitalization: TextCapitalization.words,
                   validator: (value) => value == null || value.trim().isEmpty ? 'Full Name is required' : null,
                   decoration: const InputDecoration(
-                    hintText: 'Full Name',
+                    labelText: 'Full Name',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                 ),
@@ -117,7 +118,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     return null;
                   },
                   decoration: const InputDecoration(
-                    hintText: 'Email Address',
+                    labelText: 'Email Address',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                 ),
@@ -125,9 +126,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
                 TextFormField(
                   controller: _cityController,
+                  textCapitalization: TextCapitalization.words,
                   validator: (value) => value == null || value.trim().isEmpty ? 'City is required' : null,
                   decoration: const InputDecoration(
-                    hintText: 'City (e.g. Islamabad)',
+                    labelText: 'City (e.g. Islamabad)',
                     prefixIcon: Icon(Icons.location_city_outlined),
                   ),
                 ),
@@ -142,7 +144,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     return null;
                   },
                   decoration: InputDecoration(
-                    hintText: 'Password',
+                    labelText: 'Password',
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off),
