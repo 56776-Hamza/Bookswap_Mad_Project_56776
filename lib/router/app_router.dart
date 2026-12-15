@@ -16,6 +16,7 @@ import '../screens/notifications_screen.dart';
 import '../screens/edit_profile_screen.dart';
 import '../screens/about_screen.dart';
 import '../screens/help_screen.dart';
+import '../screens/admin_panel_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// AppRouter: Central GoRouter configuration for page navigation
@@ -117,6 +118,11 @@ class AppRouter {
       GoRoute(
         path: '/help',
         builder: (context, state) => const HelpScreen(),
+      ),
+      // 16. Admin Panel Monitor Route
+      GoRoute(
+        path: '/admin-panel',
+        builder: (context, state) => const AdminPanelScreen(),
       ),
     ],
   );

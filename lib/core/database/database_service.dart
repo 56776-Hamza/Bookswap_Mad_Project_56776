@@ -816,6 +816,24 @@ class DatabaseService {
     return true;
   }
 
+  /// Get total registered users count for Admin Panel
+  Future<int> getTotalUsersCount() async {
+    final mapStr = _prefs?.getString(_keyAllUsersMap) ?? '{}';
+    Map<String, dynamic> authMap = jsonDecode(mapStr);
+    return authMap.length;
+  }
+  
+  /// Get all registered users for Admin Panel
+  Future<List<AppUser>> getAllRegisteredUsers() async {
+    final mapStr = _prefs?.getString(_keyAllUsersMap) ?? '{}';
+    Map<String, dynamic> authMap = jsonDecode(mapStr);
+    List<AppUser> users = [];
+    authMap.forEach((key, value) {
+      users.add(AppUser.fromJson(value['user']));
+    });
+    return users;
+  }
+
   /// Verify credentials and return the matched user if valid
   Future<AppUser?> loginUserLocally(String email, String password) async {
     final mapStr = _prefs?.getString(_keyAllUsersMap) ?? '{}';

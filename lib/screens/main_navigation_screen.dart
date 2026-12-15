@@ -136,6 +136,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
             const Divider(),
             ListTile(
+              leading: const Icon(Icons.admin_panel_settings_rounded, color: AppColors.primary),
+              title: const Text('Admin Panel Monitor'),
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/admin-panel');
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.info_outline_rounded, color: AppColors.primary),
               title: const Text('About BookSwap'),
               onTap: () => _openPage(const AboutScreen()),
