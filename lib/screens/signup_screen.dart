@@ -5,6 +5,12 @@ import '../core/theme/app_colors.dart';
 import '../core/widgets/custom_button.dart';
 import '../providers/auth_provider.dart';
 
+/// ---------------------------------------------------------------------------
+/// Screen 3b: Sign Up Screen
+/// Enables new user registration with full name, email, city, password,
+/// and optional profile picture URL field.
+/// Lands user cleanly on Explore Tab after successful registration.
+/// ---------------------------------------------------------------------------
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -18,6 +24,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _cityController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _avatarUrlController = TextEditingController();
   
   bool _isPasswordVisible = false;
   bool _isLoading = false;
@@ -28,6 +35,7 @@ class _SignupScreenState extends State<SignupScreen> {
     _emailController.dispose();
     _cityController.dispose();
     _passwordController.dispose();
+    _avatarUrlController.dispose();
     super.dispose();
   }
 
@@ -41,13 +49,15 @@ class _SignupScreenState extends State<SignupScreen> {
         _emailController.text,
         _passwordController.text,
         _cityController.text,
+        avatarUrl: _avatarUrlController.text,
       );
 
       setState(() => _isLoading = false);
 
       if (errorMsg == null) {
         if (!mounted) return;
-        context.go('/main');
+        // Navigate to Explore Tab explicitly
+        context.go('/main?tab=0');
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -59,8 +69,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
         title: const Text('Create Account'),
         backgroundColor: Colors.transparent,
@@ -85,16 +97,16 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Create an account to start\nswapping books locally.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
-                    color: AppColors.lightTextSecondary,
+                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                     height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 36),
+                const SizedBox(height: 28),
 
                 TextFormField(
                   controller: _nameController,
@@ -131,6 +143,18 @@ class _SignupScreenState extends State<SignupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'City (e.g. Islamabad)',
                     prefixIcon: Icon(Icons.location_city_outlined),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Optional Profile Picture Field
+                TextFormField(
+                  controller: _avatarUrlController,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'Profile Picture Image Link (Optional)',
+                    hintText: 'http://example.com/photo.jpg or leave blank',
+                    prefixIcon: Icon(Icons.image_outlined),
                   ),
                 ),
                 const SizedBox(height: 14),

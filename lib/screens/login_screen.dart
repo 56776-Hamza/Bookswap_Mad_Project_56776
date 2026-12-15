@@ -43,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (errorMsg == null) {
         if (!mounted) return;
-        context.go('/main');
+        context.go('/main?tab=0');
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -224,7 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         final auth = Provider.of<AuthProvider>(context, listen: false);
                         await auth.loginWithGoogle();
                         if (context.mounted) {
-                          context.go('/main');
+                          context.go('/main?tab=0');
                         }
                       },
                     ),

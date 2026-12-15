@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/custom_button.dart';
+import '../core/widgets/user_avatar.dart';
 import '../providers/auth_provider.dart';
 import 'city_selection_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 13: Edit Profile Screen
+/// Allows user to edit Full Name, City Location, and Profile Picture URL.
 /// Demonstrates Handout Bonus Example: Returning Data from a Screen with `await Navigator.push`
 /// ---------------------------------------------------------------------------
 class EditProfileScreen extends StatefulWidget {
@@ -20,6 +22,7 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _nameController;
   late TextEditingController _cityController;
+  late TextEditingController _avatarUrlController;
 
   @override
   void initState() {
@@ -27,12 +30,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
     _nameController = TextEditingController(text: user.name);
     _cityController = TextEditingController(text: user.city);
+    _avatarUrlController = TextEditingController(text: user.avatarUrl);
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _cityController.dispose();
+    _avatarUrlController.dispose();
     super.dispose();
   }
 
@@ -43,7 +48,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       MaterialPageRoute(builder: (context) => const CitySelectionScreen()),
     );
 
-    // After an await, check context.mounted as stated in Student Handout
     if (!mounted) return;
 
     if (selectedCity != null && selectedCity.isNotEmpty) {
@@ -59,6 +63,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     authProvider.updateProfile(
       name: _nameController.text.trim(),
       city: _cityController.text.trim(),
+      avatarUrl: _avatarUrlController.text.trim(),
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -74,7 +79,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final user = Provider.of<AuthProvider>(context).currentUser;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -87,23 +91,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar Image Picker Container
+              // Avatar Image Preview with UserAvatar Component
               Center(
                 child: Stack(
                   children: [
-                    CircleAvatar(
+                    UserAvatar(
+                      imageUrl: _avatarUrlController.text,
+                      name: _nameController.text.isEmpty ? 'User' : _nameController.text,
                       radius: 50,
-                      backgroundColor: AppColors.primaryLight.withValues(alpha: 0.3),
-                      child: ClipOval(
-                        child: Image.network(
-                          user.avatarUrl,
-                          width: 100,
-                          height: 100,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.person, color: AppColors.primary, size: 48),
-                        ),
-                      ),
                     ),
                     Positioned(
                       bottom: 0,
@@ -135,6 +130,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               TextField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'Full Name',
                   prefixIcon: Icon(Icons.person_outline_rounded),
@@ -142,7 +138,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 20),
 
-              // City Location Field with Pick City Action Button (Return Data from Screen)
+              // Profile Picture URL Text Field (Optional)
+              const Text(
+                'Profile Picture Link (Optional)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _avatarUrlController,
+                keyboardType: TextInputType.url,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Profile Picture Image Link',
+                  hintText: 'Enter image URL or leave empty for initials avatar',
+                  prefixIcon: Icon(Icons.image_outlined),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // City Location Field with Pick City Action Button
               const Text(
                 'City / Area (Privacy Protected)',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -159,7 +173,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
                     onPressed: _pickCity,
                   ),
-                  helperText: 'Tap to pick city location (Demonstrates returning data from screen).',
+                  helperText: 'Tap to pick city location.',
                 ),
               ),
               const SizedBox(height: 40),

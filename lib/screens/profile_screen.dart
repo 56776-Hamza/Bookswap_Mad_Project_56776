@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/user_avatar.dart';
 import '../providers/auth_provider.dart';
+import '../providers/book_provider.dart';
 import '../providers/theme_provider.dart';
 
 /// ---------------------------------------------------------------------------
@@ -16,9 +18,11 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+    final bookProvider = Provider.of<BookProvider>(context);
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = authProvider.currentUser;
+    final myListingCount = bookProvider.getMyBooks(user.id).length;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -56,19 +60,10 @@ class ProfileScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  CircleAvatar(
+                  UserAvatar(
+                    imageUrl: user.avatarUrl,
+                    name: user.name,
                     radius: 42,
-                    backgroundColor: AppColors.primaryLight.withValues(alpha: 0.3),
-                    child: ClipOval(
-                      child: Image.network(
-                        user.avatarUrl,
-                        width: 84,
-                        height: 84,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.person, color: AppColors.primary, size: 40),
-                      ),
-                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -97,7 +92,7 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       _buildStatColumn('Swaps', '${user.swapCount}', isDark),
                       Container(height: 30, width: 1, color: Colors.grey[300]),
-                      _buildStatColumn('Listings', '${user.listingCount}', isDark),
+                      _buildStatColumn('Listings', '$myListingCount', isDark),
                       Container(height: 30, width: 1, color: Colors.grey[300]),
                       _buildStatColumn('Rating', '${user.ratingAvg} ★', isDark),
                     ],

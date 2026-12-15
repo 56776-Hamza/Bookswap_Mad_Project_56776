@@ -3,20 +3,24 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/book_card.dart';
+import '../providers/auth_provider.dart';
 import '../providers/book_provider.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 10: Saved Wishlist Screen (Tab 2 of Main Navigation)
-/// Grid view displaying all user saved/favorited books with empty state handler.
+/// Displays favorited books dynamically bound to active logged-in user.
 /// ---------------------------------------------------------------------------
 class WishlistScreen extends StatelessWidget {
   const WishlistScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
     final bookProvider = Provider.of<BookProvider>(context);
-    final wishlist = bookProvider.wishlistBooks;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final currentUser = authProvider.currentUser;
+
+    final wishlist = bookProvider.getWishlistBooks(currentUser.id);
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -66,7 +70,7 @@ class WishlistScreen extends StatelessWidget {
                     context.push('/book-details/${book.id}');
                   },
                   onWishlistTap: () {
-                    bookProvider.toggleWishlist(book.id);
+                    bookProvider.toggleWishlist(book.id, currentUser.id);
                   },
                 );
               },

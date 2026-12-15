@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/user_avatar.dart';
 import '../models/swap_request.dart';
+import '../providers/auth_provider.dart';
 import '../providers/swap_provider.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 8: Manage Swap Requests Screen (Tab 3 of Main Navigation)
-/// Tabbed interface managing Incoming vs Outgoing swap proposals.
+/// Tabbed interface managing Incoming vs Outgoing swap proposals dynamically bound to user.
 /// Supports Accepting, Rejecting, or Launching Direct Chat with users.
 /// ---------------------------------------------------------------------------
 class ManageRequestsScreen extends StatefulWidget {
@@ -35,11 +37,13 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
     final swapProvider = Provider.of<SwapProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final currentUser = authProvider.currentUser;
 
-    final incoming = swapProvider.incomingRequests;
-    final outgoing = swapProvider.outgoingRequests;
+    final incoming = swapProvider.getIncomingRequests(currentUser.id);
+    final outgoing = swapProvider.getOutgoingRequests(currentUser.id);
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -71,15 +75,23 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen>
   Widget _buildRequestList(List<SwapRequest> requests,
       {required bool isIncoming, required bool isDark}) {
     if (requests.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.swap_horiz_rounded, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
+            Icon(
+              Icons.swap_horiz_rounded,
+              size: 64,
+              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+            ),
+            const SizedBox(height: 16),
             Text(
-              'No requests found',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              isIncoming ? 'No incoming swap requests' : 'No outgoing swap requests',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              ),
             ),
           ],
         ),
@@ -136,19 +148,10 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen>
           // Card Header: Avatar, Requester/Owner Name, and Status Badge
           Row(
             children: [
-              CircleAvatar(
+              UserAvatar(
+                imageUrl: isIncoming ? req.requesterAvatar : null,
+                name: isIncoming ? req.requesterName : req.targetOwnerName,
                 radius: 20,
-                backgroundColor: AppColors.primaryLight.withValues(alpha: 0.3),
-                child: ClipOval(
-                  child: Image.network(
-                    isIncoming ? req.requesterAvatar : req.targetBookCover,
-                    width: 40,
-                    height: 40,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const Icon(Icons.person, color: AppColors.primary, size: 20),
-                  ),
-                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -164,7 +167,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen>
                       ),
                     ),
                     Text(
-                      'Requested 2 hours ago',
+                      'Swap Proposal',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,

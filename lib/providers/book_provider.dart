@@ -3,29 +3,43 @@ import '../models/book.dart';
 import '../core/database/database_service.dart';
 
 /// ---------------------------------------------------------------------------
-/// BookProvider: Manages book inventory, search/category filtering, and wishlist
-/// Fully integrated with DatabaseService for persistent local storage.
+/// BookProvider: Manages book inventory, search/category filtering, dynamic user binding,
+/// and user-specific wishlist state fully integrated with DatabaseService.
 /// ---------------------------------------------------------------------------
 class BookProvider extends ChangeNotifier {
   String _selectedCategory = 'All';
   String _selectedCondition = 'All';
   String _searchQuery = '';
+  String _currentUserId = 'u_xyz';
   bool _isLoading = true;
 
   List<Book> _books = [];
+  Set<String> _userWishlistIds = {};
 
   BookProvider() {
     _loadBooksFromDatabase();
   }
 
   bool get isLoading => _isLoading;
+  String get currentUserId => _currentUserId;
 
-  /// Loads books and wishlist state from DatabaseService
+  /// Updates active user ID for dynamic filtering and wishlist loading
+  Future<void> setCurrentUserId(String userId) async {
+    if (_currentUserId != userId) {
+      _currentUserId = userId;
+      final db = await DatabaseService.instance;
+      _userWishlistIds = await db.getWishlistForUser(userId);
+      notifyListeners();
+    }
+  }
+
+  /// Loads books and active user wishlist from DatabaseService
   Future<void> _loadBooksFromDatabase() async {
     _isLoading = true;
     notifyListeners();
     final db = await DatabaseService.instance;
     _books = await db.getBooks();
+    _userWishlistIds = await db.getWishlistForUser(_currentUserId);
     _isLoading = false;
     notifyListeners();
   }
@@ -47,38 +61,70 @@ class BookProvider extends ChangeNotifier {
       final matchesCondition = _selectedCondition == 'All' ||
           book.condition.displayName == _selectedCondition;
       return matchesCategory && matchesSearch && matchesCondition;
-    }).toList();
+    }).map((b) => b.copyWith(isWishlisted: _userWishlistIds.contains(b.id))).toList();
   }
 
-  /// Recommended books section (takes top 8 books)
-  List<Book> get recommendedBooks {
-    return _books.where((b) => b.ownerId != 'u_xyz').take(8).toList();
+  /// Recommended books section dynamically excluding current user's listings
+  List<Book> getRecommendedBooks([String? userId]) {
+    final activeId = userId ?? _currentUserId;
+    return _books
+        .where((b) => b.ownerId != activeId)
+        .map((b) => b.copyWith(isWishlisted: _userWishlistIds.contains(b.id)))
+        .take(8)
+        .toList();
   }
 
-  /// Nearby books section
-  List<Book> get nearbyBooks {
-    return _books.where((b) => b.ownerId != 'u_xyz').skip(1).toList();
+  List<Book> get recommendedBooks => getRecommendedBooks();
+
+  /// Nearby books section dynamically excluding current user's listings
+  List<Book> getNearbyBooks([String? userId]) {
+    final activeId = userId ?? _currentUserId;
+    return _books
+        .where((b) => b.ownerId != activeId)
+        .map((b) => b.copyWith(isWishlisted: _userWishlistIds.contains(b.id)))
+        .skip(1)
+        .toList();
   }
 
-  /// User's own books listed for swap
-  List<Book> get myBooks {
-    return _books.where((b) => b.ownerId == 'u_xyz').toList();
+  List<Book> get nearbyBooks => getNearbyBooks();
+
+  /// User's own books listed for swap dynamically based on active user ID
+  List<Book> getMyBooks([String? userId]) {
+    final activeId = userId ?? _currentUserId;
+    return _books
+        .where((b) => b.ownerId == activeId)
+        .map((b) => b.copyWith(isWishlisted: _userWishlistIds.contains(b.id)))
+        .toList();
   }
 
-  /// Available books belonging to the current user
-  List<Book> get myAvailableBooks {
-    return _books.where((b) => b.ownerId == 'u_xyz' && b.status == 'Available').toList();
+  List<Book> get myBooks => getMyBooks();
+
+  /// Available books belonging to the active user
+  List<Book> getMyAvailableBooks([String? userId]) {
+    final activeId = userId ?? _currentUserId;
+    return _books
+        .where((b) => b.ownerId == activeId && b.status == 'Available')
+        .map((b) => b.copyWith(isWishlisted: _userWishlistIds.contains(b.id)))
+        .toList();
   }
 
-  /// Saved wishlist books list
-  List<Book> get wishlistBooks {
-    return _books.where((b) => b.isWishlisted).toList();
+  List<Book> get myAvailableBooks => getMyAvailableBooks();
+
+  /// Saved wishlist books list for active user
+  List<Book> getWishlistBooks([String? userId]) {
+    return _books
+        .where((b) => _userWishlistIds.contains(b.id))
+        .map((b) => b.copyWith(isWishlisted: true))
+        .toList();
   }
+
+  List<Book> get wishlistBooks => getWishlistBooks();
 
   /// Returns a specific book by ID
   Book? getBookById(String id) {
     try {
-      return _books.firstWhere((b) => b.id == id);
+      final b = _books.firstWhere((b) => b.id == id);
+      return b.copyWith(isWishlisted: _userWishlistIds.contains(b.id));
     } catch (_) {
       return null;
     }
@@ -100,21 +146,19 @@ class BookProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toggles wishlist heart status for a specific book & saves to DatabaseService
-  Future<void> toggleWishlist(String bookId) async {
-    final index = _books.indexWhere((b) => b.id == bookId);
-    if (index != -1) {
-      final updated = _books[index].copyWith(
-        isWishlisted: !_books[index].isWishlisted,
-      );
-      _books[index] = updated;
-      notifyListeners();
+  /// Toggles wishlist status for a specific book per active user & persists to DatabaseService
+  Future<void> toggleWishlist(String bookId, [String? userId]) async {
+    final activeId = userId ?? _currentUserId;
 
-      final db = await DatabaseService.instance;
-      final wishlistIds = _books.where((b) => b.isWishlisted).map((b) => b.id).toSet();
-      await db.saveWishlistIds(wishlistIds);
-      await db.saveBooks(_books);
+    if (_userWishlistIds.contains(bookId)) {
+      _userWishlistIds.remove(bookId);
+    } else {
+      _userWishlistIds.add(bookId);
     }
+    notifyListeners();
+
+    final db = await DatabaseService.instance;
+    await db.saveWishlistForUser(activeId, _userWishlistIds);
   }
 
   /// Adds a new book listing to the inventory & persists to DatabaseService

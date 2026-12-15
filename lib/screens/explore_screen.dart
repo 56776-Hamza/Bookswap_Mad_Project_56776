@@ -135,7 +135,7 @@ class ExploreScreen extends StatelessWidget {
     final authProvider = Provider.of<AuthProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final recommended = bookProvider.recommendedBooks;
+    final recommended = bookProvider.getRecommendedBooks(authProvider.currentUser.id);
     final nearby = bookProvider.filteredBooks;
 
     return Scaffold(

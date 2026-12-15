@@ -3,19 +3,19 @@ import '../models/app_user.dart';
 import '../core/database/database_service.dart';
 
 /// ---------------------------------------------------------------------------
-/// AuthProvider: Manages authentication state, current user profile, and edits
-/// Integrated with DatabaseService for local user data persistence.
+/// AuthProvider: Manages authentication state, active user profile, profile updates,
+/// and dynamic local user data persistence with DatabaseService.
 /// ---------------------------------------------------------------------------
 class AuthProvider extends ChangeNotifier {
   AppUser _currentUser = const AppUser(
     id: 'u_xyz',
     name: 'XYZ',
     email: 'xyz@example.com',
-    avatarUrl: 'https://i.pravatar.cc/300?img=11',
+    avatarUrl: '',
     city: 'Islamabad',
     ratingAvg: 4.8,
     swapCount: 25,
-    listingCount: 12,
+    listingCount: 4,
   );
 
   bool _isLoggedIn = false;
@@ -27,11 +27,9 @@ class AuthProvider extends ChangeNotifier {
   /// Load persisted user profile from DatabaseService
   Future<void> _loadUserFromDatabase() async {
     final db = await DatabaseService.instance;
-    await db.getThemeMode(); // Just dummy await to init pref
-    // We check if db_user exists to keep them logged in
-    final u = await db.getUser();
-    if (u.id != 'u_xyz' || u.email != 'xyz@example.com') { // If it's a real user
-      _currentUser = u;
+    final savedUser = await db.getUser();
+    if (savedUser != null) {
+      _currentUser = savedUser;
       _isLoggedIn = true;
     } else {
       _isLoggedIn = false;
@@ -57,15 +55,21 @@ class AuthProvider extends ChangeNotifier {
     return "Invalid email or password"; // Error message
   }
 
-  /// Handles user registration
-  Future<String?> register(String name, String email, String password, String city) async {
+  /// Handles user registration with optional profile picture URL
+  Future<String?> register(
+    String name,
+    String email,
+    String password,
+    String city, {
+    String? avatarUrl,
+  }) async {
     final db = await DatabaseService.instance;
 
     final newUser = AppUser(
       id: 'u_${DateTime.now().millisecondsSinceEpoch}',
       name: name.trim(),
       email: email.trim(),
-      avatarUrl: 'https://i.pravatar.cc/150?img=${DateTime.now().second % 70}',
+      avatarUrl: (avatarUrl != null && avatarUrl.trim().isNotEmpty) ? avatarUrl.trim() : '',
       city: city.trim(),
       ratingAvg: 5.0,
       swapCount: 0,
@@ -90,7 +94,7 @@ class AuthProvider extends ChangeNotifier {
       id: 'u_google',
       name: 'Google User',
       email: 'google@example.com',
-      avatarUrl: 'https://i.pravatar.cc/300?img=11',
+      avatarUrl: '',
       city: 'Islamabad',
       ratingAvg: 5.0,
       swapCount: 0,
@@ -109,11 +113,12 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Updates current user profile details (Name and City location) & saves to database
-  Future<void> updateProfile({String? name, String? city}) async {
+  /// Updates current user profile details (Name, City, Avatar URL) & saves to database
+  Future<void> updateProfile({String? name, String? city, String? avatarUrl}) async {
     _currentUser = _currentUser.copyWith(
       name: name ?? _currentUser.name,
       city: city ?? _currentUser.city,
+      avatarUrl: avatarUrl ?? _currentUser.avatarUrl,
     );
     notifyListeners();
     final db = await DatabaseService.instance;

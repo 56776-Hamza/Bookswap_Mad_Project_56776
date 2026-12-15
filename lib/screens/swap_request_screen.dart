@@ -88,8 +88,9 @@ class _SwapRequestScreenState extends State<SwapRequestScreen> {
   @override
   Widget build(BuildContext context) {
     final bookProvider = Provider.of<BookProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
     final targetBook = bookProvider.getBookById(widget.targetBookId);
-    final myBooks = bookProvider.myAvailableBooks;
+    final myBooks = bookProvider.getMyAvailableBooks(authProvider.currentUser.id);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (targetBook == null) {

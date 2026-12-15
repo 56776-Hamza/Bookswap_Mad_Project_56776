@@ -3,14 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/custom_button.dart';
+import '../core/widgets/user_avatar.dart';
 import '../models/book.dart';
+import '../providers/auth_provider.dart';
 import '../providers/book_provider.dart';
 
 /// ---------------------------------------------------------------------------
 /// Screen 5: Book Details Screen
 /// Demonstrates Student Handout Program 3: Hero Animation Destination
 /// Complete details screen displaying cover image, title, author, condition,
-/// owner profile card, description, and request swap action button.
+/// owner profile card, description, dynamic ownership, and request swap action button.
 /// ---------------------------------------------------------------------------
 class BookDetailsScreen extends StatelessWidget {
   final String bookId;
@@ -23,8 +25,10 @@ class BookDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bookProvider = Provider.of<BookProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
     final book = bookProvider.getBookById(bookId);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final currentUser = authProvider.currentUser;
 
     // Handle null or invalid book ID lookup safely
     if (book == null) {
@@ -33,6 +37,8 @@ class BookDetailsScreen extends StatelessWidget {
         body: const Center(child: Text('Book not found.')),
       );
     }
+
+    final isMine = (book.ownerId == currentUser.id);
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -187,19 +193,10 @@ class BookDetailsScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
+                  UserAvatar(
+                    imageUrl: book.ownerAvatar,
+                    name: book.ownerName,
                     radius: 26,
-                    backgroundColor: AppColors.primaryLight.withValues(alpha: 0.3),
-                    child: ClipOval(
-                      child: Image.network(
-                        book.ownerAvatar,
-                        width: 52,
-                        height: 52,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.person, color: AppColors.primary),
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -292,9 +289,9 @@ class BookDetailsScreen extends StatelessWidget {
           ),
         ),
         child: PrimaryButton(
-          text: book.ownerId == 'u_xyz' ? 'Your Listing' : 'Request Swap',
-          icon: book.ownerId == 'u_xyz' ? Icons.inventory_2_outlined : Icons.swap_horizontal_circle_rounded,
-          onPressed: book.ownerId == 'u_xyz'
+          text: isMine ? 'Your Listing' : 'Request Swap',
+          icon: isMine ? Icons.inventory_2_outlined : Icons.swap_horizontal_circle_rounded,
+          onPressed: isMine
               ? () {}
               : () {
                   context.push('/request-swap/${book.id}');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/user_avatar.dart';
 import '../providers/auth_provider.dart';
 import '../providers/swap_provider.dart';
 import 'about_screen.dart';
@@ -77,18 +78,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
               accountEmail: Text(user.email),
-              currentAccountPicture: CircleAvatar(
-                backgroundColor: Colors.white,
-                child: ClipOval(
-                  child: Image.network(
-                    user.avatarUrl,
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const Icon(Icons.person, size: 40, color: AppColors.primary),
-                  ),
-                ),
+              currentAccountPicture: UserAvatar(
+                imageUrl: user.avatarUrl,
+                name: user.name,
+                radius: 32,
               ),
             ),
             ListTile(
