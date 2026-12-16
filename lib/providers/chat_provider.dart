@@ -5,27 +5,113 @@ import '../models/chat_message.dart';
 import '../models/app_user.dart';
 import '../models/swap_request.dart';
 import '../core/database/database_service.dart';
+import '../core/services/multi_transport_chat_service.dart';
 
 /// ---------------------------------------------------------------------------
-/// ChatProvider: Real-Time Chat & Automated Counterparty Response Engine
-/// Manages in-app message streams, dynamic user ownership, typing indicators,
-/// background response simulation, and persistent chat history.
+/// ChatProvider: Real-Time Multi-Transport Cross-Device Chat Engine
+/// Manages in-app message streams, multi-transport connections (Mobile Data,
+/// Wi-Fi Direct / Local LAN, and Bluetooth / P2P Sockets), background typing,
+/// real-time peer message broadcast, and fallback counterparty simulation.
 /// ---------------------------------------------------------------------------
 class ChatProvider extends ChangeNotifier {
   final Map<String, List<ChatMessage>> _messages = {};
   final Map<String, bool> _typingStates = {};
   final Map<String, StreamController<List<ChatMessage>>> _streamControllers = {};
 
+  final MultiTransportChatService _multiTransportService = MultiTransportChatService();
+  StreamSubscription<Map<String, dynamic>>? _socketMessageSubscription;
+  StreamSubscription<List<DiscoveredPeer>>? _peerDiscoverySubscription;
+
+  ChatProvider() {
+    _initMultiTransport();
+  }
+
+  /// Initializes real-time socket message listeners across devices
+  void _initMultiTransport() {
+    _socketMessageSubscription = _multiTransportService.onMessageReceived.listen((data) async {
+      final requestId = data['requestId'] as String? ?? 'general';
+      final senderId = data['senderId'] as String? ?? 'remote_peer';
+      final senderName = data['senderName'] as String? ?? 'Swapper Peer';
+      final text = data['text'] as String? ?? '';
+      final timestampStr = data['timestamp'] as String?;
+      final timestamp = timestampStr != null ? DateTime.parse(timestampStr) : DateTime.now();
+
+      final incomingMsg = ChatMessage(
+        id: 'm_${DateTime.now().millisecondsSinceEpoch}',
+        requestId: requestId,
+        senderId: senderId,
+        senderName: senderName,
+        text: text,
+        timestamp: timestamp,
+        isMe: false,
+      );
+
+      if (_messages.containsKey(requestId)) {
+        _messages[requestId]!.add(incomingMsg);
+      } else {
+        _messages[requestId] = [incomingMsg];
+      }
+
+      _notifyStreamAndListeners(requestId);
+
+      final db = await DatabaseService.instance;
+      await db.saveChatMessages(requestId, _messages[requestId]!);
+    });
+
+    _peerDiscoverySubscription = _multiTransportService.onPeersDiscovered.listen((_) {
+      notifyListeners();
+    });
+  }
+
+  // Multi-Transport Getters
+  ChatTransportMode get activeTransportMode => _multiTransportService.currentMode;
+  String get connectionStatus => _multiTransportService.statusMessage;
+  bool get isConnectedToPeer => _multiTransportService.isConnected;
+  bool get isHost => _multiTransportService.isHost;
+  List<DiscoveredPeer> get discoveredPeers => _multiTransportService.activeDiscoveredPeers;
+
+  Future<String?> get myLocalIp => _multiTransportService.getLocalIpAddress();
+
+  /// Changes transport mode (Mobile Data, Wi-Fi Direct / Local LAN, Bluetooth)
+  void setTransportMode(ChatTransportMode mode) {
+    _multiTransportService.setTransportMode(mode);
+    notifyListeners();
+  }
+
+  /// Starts hosting a TCP Server on local IP (Port 8888) for incoming peer connections
+  Future<bool> startHostServer({String? userDeviceName}) async {
+    final success = await _multiTransportService.startHostServer(userDeviceName: userDeviceName);
+    notifyListeners();
+    return success;
+  }
+
+  /// Connects to a host peer device via target IP address
+  Future<bool> connectToPeer(String hostIp) async {
+    final success = await _multiTransportService.connectToPeer(hostIp.trim());
+    notifyListeners();
+    return success;
+  }
+
+  /// Triggers UDP discovery scan across local Wi-Fi / Hotspot network
+  Future<void> startUdpDiscovery({required String deviceName, required String userId}) async {
+    await _multiTransportService.startUdpDiscovery(deviceName: deviceName, userId: userId);
+    notifyListeners();
+  }
+
+  /// Stops all active server/client socket connections
+  Future<void> disconnectPeer() async {
+    await _multiTransportService.stopAllConnections();
+    notifyListeners();
+  }
+
   /// Returns continuous real-time message stream for a specific swap request ID
   Stream<List<ChatMessage>> streamMessages(String requestId) {
     if (!_streamControllers.containsKey(requestId) || _streamControllers[requestId]!.isClosed) {
       _streamControllers[requestId] = StreamController<List<ChatMessage>>.broadcast();
     }
-    // Trigger async load if messages not yet fetched
     if (!_messages.containsKey(requestId)) {
       _loadMessagesFromDatabase(requestId);
     } else {
-      // Emit current cached messages
       _streamControllers[requestId]?.add(List.from(_messages[requestId]!));
     }
     return _streamControllers[requestId]!.stream;
@@ -52,7 +138,7 @@ class ChatProvider extends ChangeNotifier {
     _notifyStreamAndListeners(requestId);
   }
 
-  /// Sends a new message in the chat thread and triggers real-time stream update & counterparty response
+  /// Sends a new message, transmits across active cross-device socket, & falls back to AI simulation
   Future<void> sendMessage({
     required String requestId,
     required String text,
@@ -83,18 +169,28 @@ class ChatProvider extends ChangeNotifier {
     final db = await DatabaseService.instance;
     await db.saveChatMessages(requestId, _messages[requestId]!);
 
-    // Trigger simulated real-time counterparty reply
-    _simulateCounterpartyReply(requestId, trimmedText, senderUser, swapRequest);
+    // Transmit over real cross-device socket transport
+    final sentOverSocket = await _multiTransportService.sendCrossDeviceMessage({
+      'requestId': requestId,
+      'senderId': senderUser.id,
+      'senderName': senderUser.name,
+      'text': trimmedText,
+      'timestamp': newMessage.timestamp.toIso8601String(),
+    });
+
+    // If no real cross-device peer is connected, trigger simulated reply for single-device test
+    if (!sentOverSocket && !_multiTransportService.isConnected) {
+      _simulateCounterpartyReply(requestId, trimmedText, senderUser, swapRequest);
+    }
   }
 
-  /// Simulates background typing and dynamic AI counterparty response
+  /// Simulates background typing and dynamic AI counterparty response when offline
   void _simulateCounterpartyReply(
     String requestId,
     String userMessage,
     AppUser senderUser,
     SwapRequest? swapRequest,
   ) {
-    // Determine counterparty details
     String counterpartyId = 'u_counterparty';
     String counterpartyName = 'Book Swapper';
 
@@ -108,12 +204,10 @@ class ChatProvider extends ChangeNotifier {
       }
     }
 
-    // 1. Show typing indicator after a short pause (800ms)
     Timer(const Duration(milliseconds: 800), () {
       _typingStates[requestId] = true;
       notifyListeners();
 
-      // 2. Send reply after dynamic typing duration (1.2s - 2.2s)
       final typingDelay = 1200 + Random().nextInt(1000);
       Timer(Duration(milliseconds: typingDelay), () async {
         _typingStates[requestId] = false;
@@ -184,6 +278,9 @@ class ChatProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _socketMessageSubscription?.cancel();
+    _peerDiscoverySubscription?.cancel();
+    _multiTransportService.dispose();
     for (var controller in _streamControllers.values) {
       controller.close();
     }

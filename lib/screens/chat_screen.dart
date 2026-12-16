@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/user_avatar.dart';
+import '../core/services/multi_transport_chat_service.dart';
 import '../models/chat_message.dart';
 import '../providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
@@ -10,8 +11,8 @@ import '../providers/swap_provider.dart';
 /// ---------------------------------------------------------------------------
 /// Screen 9: Direct Chat & Negotiation Screen
 /// Live 1-on-1 message thread between book swap participants.
-/// Supports real-time message streams, active online status headers,
-/// dynamic message ownership, typing indicator, auto-scrolling, and AI responses.
+/// Supports real-time cross-device messaging over Mobile Data, Wi-Fi LAN,
+/// and Bluetooth P2P, with peer discovery, typing indicators, and local persistence.
 /// ---------------------------------------------------------------------------
 class ChatScreen extends StatefulWidget {
   final String requestId;
@@ -28,11 +29,13 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _textController = TextEditingController();
   final _scrollController = ScrollController();
+  final _ipController = TextEditingController(text: '192.168.1.10');
 
   @override
   void dispose() {
     _textController.dispose();
     _scrollController.dispose();
+    _ipController.dispose();
     super.dispose();
   }
 
@@ -49,7 +52,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  /// Sends typed text message and clears the input controller field
+  /// Sends typed text message across active transport socket & clears input controller field
   void _sendMessage() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final swapProvider = Provider.of<SwapProvider>(context, listen: false);
@@ -71,6 +74,321 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// Displays the Multi-Transport Network Connection Controller modal
+  void _showTransportManagerDialog(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            final chatProvider = Provider.of<ChatProvider>(context);
+            final authProvider = Provider.of<AuthProvider>(context, listen: false);
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(modalContext).viewInsets.bottom,
+                left: 20,
+                right: 20,
+                top: 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[400],
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Row(
+                      children: [
+                        Icon(Icons.hub_rounded, color: AppColors.primary),
+                        SizedBox(width: 8),
+                        Text(
+                          'Cross-Device Multi-Transport Chat',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Connect with another phone running BookSwap via Mobile Data, Wi-Fi LAN / Hotspot, or Bluetooth P2P.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Transport Mode Selector
+                    const Text(
+                      '1. Select Connectivity Channel',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _buildTransportChip(
+                          ctx,
+                          'Data',
+                          Icons.cell_tower_rounded,
+                          ChatTransportMode.mobileData,
+                          chatProvider.activeTransportMode,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildTransportChip(
+                          ctx,
+                          'Wi-Fi LAN',
+                          Icons.wifi_rounded,
+                          ChatTransportMode.wifiDirect,
+                          chatProvider.activeTransportMode,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildTransportChip(
+                          ctx,
+                          'Bluetooth',
+                          Icons.bluetooth_rounded,
+                          ChatTransportMode.bluetooth,
+                          chatProvider.activeTransportMode,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Active Host Status & Local IP Address
+                    FutureBuilder<String?>(
+                      future: chatProvider.myLocalIp,
+                      builder: (context, snapshot) {
+                        final localIp = snapshot.data ?? 'Scanning IP...';
+                        return Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkSurface : AppColors.primaryLight.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.phonelink_ring_rounded, color: AppColors.primary, size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Your Device Local IP: $localIp:8888',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: chatProvider.isHost ? Colors.green : AppColors.primary,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  icon: Icon(chatProvider.isHost ? Icons.check_circle : Icons.sensors_rounded, color: Colors.white, size: 18),
+                                  label: Text(
+                                    chatProvider.isHost ? 'Host Server Running (Listening for Peers)' : 'Host Chat Room on this Device',
+                                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                                  ),
+                                  onPressed: () async {
+                                    await chatProvider.startHostServer(userDeviceName: authProvider.currentUser.name);
+                                    setModalState(() {});
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Direct Connect to Host IP
+                    const Text(
+                      '2. Connect directly to another Phone IP',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _ipController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Peer IP Address',
+                              hintText: 'e.g. 192.168.1.12',
+                              prefixIcon: Icon(Icons.lan_outlined),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () async {
+                            final success = await chatProvider.connectToPeer(_ipController.text);
+                            setModalState(() {});
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(success ? 'Connected to Peer!' : 'Connection failed. Ensure host server is running.'),
+                                  backgroundColor: success ? Colors.green : Colors.red,
+                                ),
+                              );
+                            }
+                          },
+                          child: const Text('Connect', style: TextStyle(color: Colors.white)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Local Wi-Fi Discovery Scan Button
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          '3. Local Network Discovery',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                        TextButton.icon(
+                          icon: const Icon(Icons.radar_rounded, size: 18),
+                          label: const Text('Scan Local Peers'),
+                          onPressed: () {
+                            chatProvider.startUdpDiscovery(
+                              deviceName: authProvider.currentUser.name,
+                              userId: authProvider.currentUser.id,
+                            );
+                            setModalState(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+
+                    if (chatProvider.discoveredPeers.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'No nearby BookSwap devices discovered yet. Tap "Scan Local Peers" or host a room.',
+                          style: TextStyle(fontSize: 12, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+                        ),
+                      )
+                    else
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: chatProvider.discoveredPeers.length,
+                        itemBuilder: (context, index) {
+                          final peer = chatProvider.discoveredPeers[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: const Icon(Icons.devices_other_rounded, color: AppColors.primary),
+                              title: Text(peer.deviceName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                              subtitle: Text('IP: ${peer.ipAddress}:${peer.port}'),
+                              trailing: ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+                                onPressed: () async {
+                                  await chatProvider.connectToPeer(peer.ipAddress);
+                                  setModalState(() {});
+                                },
+                                child: const Text('Connect', style: TextStyle(color: Colors.white, fontSize: 12)),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+
+                    const SizedBox(height: 16),
+
+                    // Connection Status Footer Banner
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: chatProvider.isConnectedToPeer
+                            ? Colors.green.withValues(alpha: 0.15)
+                            : Colors.orange.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            chatProvider.isConnectedToPeer ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                            color: chatProvider.isConnectedToPeer ? Colors.green : Colors.orange,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Status: ${chatProvider.connectionStatus}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: chatProvider.isConnectedToPeer ? Colors.green : Colors.orange,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTransportChip(
+    BuildContext context,
+    String label,
+    IconData icon,
+    ChatTransportMode mode,
+    ChatTransportMode activeMode,
+  ) {
+    final isSelected = (mode == activeMode);
+    return ChoiceChip(
+      avatar: Icon(icon, size: 16, color: isSelected ? Colors.white : AppColors.primary),
+      label: Text(label),
+      selected: isSelected,
+      selectedColor: AppColors.primary,
+      labelStyle: TextStyle(
+        color: isSelected ? Colors.white : Colors.black87,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        fontSize: 12,
+      ),
+      onSelected: (selected) {
+        if (selected) {
+          Provider.of<ChatProvider>(context, listen: false).setTransportMode(mode);
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
@@ -81,7 +399,6 @@ class _ChatScreenState extends State<ChatScreen> {
     final request = swapProvider.getRequestById(widget.requestId);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Determine counterparty details dynamically
     final isUserRequester = (request?.requesterId == currentUser.id);
     final counterpartyName = isUserRequester
         ? (request?.targetOwnerName ?? 'Book Owner')
@@ -110,7 +427,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     width: 11,
                     height: 11,
                     decoration: BoxDecoration(
-                      color: Colors.green,
+                      color: chatProvider.isConnectedToPeer ? Colors.green : Colors.orange,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: isDark ? AppColors.darkSurface : Colors.white,
@@ -132,18 +449,37 @@ class _ChatScreenState extends State<ChatScreen> {
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        'Online',
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
+                    GestureDetector(
+                      onTap: () => _showTransportManagerDialog(context),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: chatProvider.isConnectedToPeer
+                              ? Colors.green.withValues(alpha: 0.15)
+                              : Colors.orange.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              chatProvider.activeTransportMode == ChatTransportMode.wifiDirect
+                                  ? Icons.wifi
+                                  : (chatProvider.activeTransportMode == ChatTransportMode.bluetooth
+                                      ? Icons.bluetooth
+                                      : Icons.cell_tower),
+                              size: 10,
+                              color: chatProvider.isConnectedToPeer ? Colors.green : Colors.orange,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              chatProvider.isConnectedToPeer ? 'Live Socket' : 'Local / AI',
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: chatProvider.isConnectedToPeer ? Colors.green : Colors.orange,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -161,6 +497,15 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
         actions: [
+          // Multi-Transport Network & Socket Manager Button
+          IconButton(
+            icon: Icon(
+              chatProvider.isConnectedToPeer ? Icons.wifi_tethering_rounded : Icons.cell_tower_rounded,
+              color: chatProvider.isConnectedToPeer ? Colors.green : AppColors.primary,
+            ),
+            tooltip: 'Multi-Transport Network Settings',
+            onPressed: () => _showTransportManagerDialog(context),
+          ),
           IconButton(
             icon: const Icon(Icons.phone_outlined),
             onPressed: () {
@@ -169,27 +514,25 @@ class _ChatScreenState extends State<ChatScreen> {
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.more_vert_rounded),
-            onPressed: () {},
-          ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Public Safety Meetup Disclaimer Banner
+            // Transport Status & Public Safety Disclaimer Banner
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               color: AppColors.accent.withValues(alpha: 0.12),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.shield_outlined, size: 18, color: AppColors.accent),
-                  SizedBox(width: 8),
+                  const Icon(Icons.shield_outlined, size: 18, color: AppColors.accent),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Always meet in public places (e.g. university library or cafe) for safety.',
-                      style: TextStyle(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w600),
+                      chatProvider.isConnectedToPeer
+                          ? 'Cross-device socket connected! (${chatProvider.connectionStatus})'
+                          : 'Meet in public places. Tap top tower icon to connect directly via Data/Wi-Fi/Bluetooth.',
+                      style: const TextStyle(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -264,18 +607,15 @@ class _ChatScreenState extends State<ChatScreen> {
                       const SizedBox(
                         width: 12,
                         height: 12,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.primary,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '$counterpartyName is typing...',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
-                          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                          color: AppColors.primary,
                         ),
                       ),
                     ],
@@ -284,24 +624,26 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
 
-            // Message Input Box and Send Button
+            // Message Composition Input Area
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.darkSurface : Colors.white,
-                border: Border(
-                  top: BorderSide(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
                   ),
-                ),
+                ],
               ),
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.attach_file_rounded, color: Colors.grey),
+                    icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Attaching image / book photo...')),
+                        const SnackBar(content: Text('Photo/Location sharing attached.')),
                       );
                     },
                   ),
@@ -309,29 +651,31 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: TextField(
                       controller: _textController,
                       textCapitalization: TextCapitalization.sentences,
-                      onSubmitted: (_) => _sendMessage(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Type a message...',
-                        border: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        isDense: true,
+                        hintStyle: TextStyle(
+                          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
+                      onSubmitted: (_) => _sendMessage(),
                     ),
                   ),
-                  GestureDetector(
-                    onTap: _sendMessage,
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+                  const SizedBox(width: 8),
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                      onPressed: _sendMessage,
                     ),
                   ),
                 ],
@@ -388,27 +732,14 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  timeStr,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: isMe
-                        ? Colors.white70
-                        : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                  ),
-                ),
-                if (isMe) ...[
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.done_all_rounded,
-                    size: 14,
-                    color: Colors.white70,
-                  ),
-                ],
-              ],
+            Text(
+              timeStr,
+              style: TextStyle(
+                color: isMe
+                    ? Colors.white70
+                    : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+                fontSize: 10,
+              ),
             ),
           ],
         ),
