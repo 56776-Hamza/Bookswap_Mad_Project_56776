@@ -4,7 +4,7 @@ import '../core/database/database_service.dart';
 
 /// ---------------------------------------------------------------------------
 /// AuthProvider: Manages authentication state, active user profile, profile updates,
-/// and dynamic local user data persistence with DatabaseService.
+/// registration without auto-login, Google account selection, & DatabaseService persistence.
 /// ---------------------------------------------------------------------------
 class AuthProvider extends ChangeNotifier {
   AppUser _currentUser = const AppUser(
@@ -52,11 +52,12 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return null; // Success
     }
-    return "Invalid email or password"; // Error message
+    return "Invalid email or password. Please check your credentials or create an account.";
   }
 
-  /// Handles user registration with optional profile picture URL
-  Future<String?> register(
+  /// Registers user account in database WITHOUT auto-logging in,
+  /// requiring the user to explicitly sign in afterwards.
+  Future<String?> registerWithoutLogin(
     String name,
     String email,
     String password,
@@ -78,31 +79,45 @@ class AuthProvider extends ChangeNotifier {
 
     final success = await db.registerUserLocally(email.trim(), password, newUser);
     if (success) {
-      _isLoggedIn = true;
-      _currentUser = newUser;
-      await db.saveUser(_currentUser);
-      notifyListeners();
-      return null; // Success
+      return null; // Registered successfully
     }
-    return "Email is already registered"; // Error message
+    return "Email is already registered. Please sign in.";
   }
 
-  /// Handles Google sign-in action (Mock)
-  Future<void> loginWithGoogle() async {
-    _isLoggedIn = true;
-    _currentUser = const AppUser(
-      id: 'u_google',
-      name: 'Google User',
-      email: 'google@example.com',
-      avatarUrl: '',
+  /// Standard register with auto-login (Legacy support)
+  Future<String?> register(
+    String name,
+    String email,
+    String password,
+    String city, {
+    String? avatarUrl,
+  }) async {
+    return registerWithoutLogin(name, email, password, city, avatarUrl: avatarUrl);
+  }
+
+  /// Handles Google sign-in with selected account details
+  Future<void> loginWithSelectedGoogleAccount(String name, String email, String avatarUrl) async {
+    final googleUser = AppUser(
+      id: 'u_g_${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      email: email,
+      avatarUrl: avatarUrl,
       city: 'Islamabad',
       ratingAvg: 5.0,
       swapCount: 0,
       listingCount: 0,
     );
+
+    _isLoggedIn = true;
+    _currentUser = googleUser;
     final db = await DatabaseService.instance;
     await db.saveUser(_currentUser);
     notifyListeners();
+  }
+
+  /// Legacy default Google sign-in
+  Future<void> loginWithGoogle() async {
+    await loginWithSelectedGoogleAccount('Google User', 'google.user@gmail.com', '');
   }
 
   /// Handles user logout action

@@ -9,7 +9,7 @@ import '../providers/auth_provider.dart';
 /// Screen 3b: Sign Up Screen
 /// Enables new user registration with full name, email, city, password,
 /// and optional profile picture URL field.
-/// Lands user cleanly on Explore Tab after successful registration.
+/// Returns user to Login Screen with account created success message.
 /// ---------------------------------------------------------------------------
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -44,7 +44,7 @@ class _SignupScreenState extends State<SignupScreen> {
       setState(() => _isLoading = true);
       
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final errorMsg = await authProvider.register(
+      final errorMsg = await authProvider.registerWithoutLogin(
         _nameController.text,
         _emailController.text,
         _passwordController.text,
@@ -56,8 +56,15 @@ class _SignupScreenState extends State<SignupScreen> {
 
       if (errorMsg == null) {
         if (!mounted) return;
-        // Navigate to Explore Tab explicitly
-        context.go('/main?tab=0');
+        // Show success notification & navigate to Sign In page
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Account created successfully! Please sign in with your credentials.'),
+            backgroundColor: AppColors.primary,
+            duration: Duration(seconds: 4),
+          ),
+        );
+        context.go('/login');
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -88,6 +95,51 @@ class _SignupScreenState extends State<SignupScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 10),
+
+                // App Brand Emblem Logo Header
+                Container(
+                  width: 70,
+                  height: 70,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Icon(
+                        Icons.menu_book_rounded,
+                        size: 38,
+                        color: Colors.white,
+                      ),
+                      Positioned(
+                        right: 10,
+                        top: 12,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            color: AppColors.accent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.north_east_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
                 const Text(
                   'Join BookSwap',
                   style: TextStyle(
@@ -179,7 +231,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 const SizedBox(height: 30),
 
                 PrimaryButton(
-                  text: 'Sign Up',
+                  text: 'Create Account',
                   isLoading: _isLoading,
                   onPressed: _handleSignup,
                 ),
@@ -190,7 +242,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   children: [
                     const Text('Already have an account? '),
                     GestureDetector(
-                      onTap: () => context.pop(),
+                      onTap: () => context.go('/login'),
                       child: const Text(
                         'Sign In',
                         style: TextStyle(
