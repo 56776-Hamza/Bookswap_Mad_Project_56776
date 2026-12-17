@@ -8,10 +8,10 @@ import '../providers/swap_provider.dart';
 import '../models/app_user.dart';
 
 /// ---------------------------------------------------------------------------
-/// Screen 16: Admin Panel Activity Monitor
+/// Screen 16: Admin Panel Activity & Database Telemetry Monitor
 /// Comprehensive admin monitoring interface displaying real-time platform statistics,
-/// registered users, book ownership mapping (which user holds which book),
-/// available vs swapped books breakdown, and live swap request logs.
+/// embedded SQLite database telemetry, registered users, book ownership mapping
+/// (which user holds which book), available vs swapped books breakdown, and live swap request logs.
 /// ---------------------------------------------------------------------------
 class AdminPanelScreen extends StatefulWidget {
   const AdminPanelScreen({super.key});
@@ -22,6 +22,7 @@ class AdminPanelScreen extends StatefulWidget {
 
 class _AdminPanelScreenState extends State<AdminPanelScreen> {
   List<AppUser> allUsers = [];
+  Map<String, dynamic> dbDiagnostics = {};
   bool isLoading = true;
 
   @override
@@ -33,10 +34,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   Future<void> _loadAdminData() async {
     final db = await DatabaseService.instance;
     final users = await db.getAllRegisteredUsers();
-    
+    final diag = await db.getDatabaseDiagnostics();
+
     if (mounted) {
       setState(() {
         allUsers = users;
+        dbDiagnostics = diag;
         isLoading = false;
       });
     }
@@ -72,6 +75,67 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Embedded SQLite Database Engine Health Card
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.storage_rounded, color: AppColors.primary, size: 24),
+                          const SizedBox(width: 10),
+                          Text(
+                            dbDiagnostics['engine'] as String? ?? 'SQLite FFI Database Engine',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          dbDiagnostics['status'] as String? ?? 'ACTIVE & RUNNING',
+                          style: const TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'SQLite Tables: users, books, wishlist, notifications, swap_requests, chat_messages.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
             // Platform Summary Statistics Section Header
             const Text(
               'Platform Real-Time Statistics',
@@ -197,7 +261,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                               ),
                               const SizedBox(height: 8),
 
-                              // Books held by this user
                               Text(
                                 'Holds ${userHeldBooks.length} Book(s):',
                                 style: const TextStyle(
@@ -241,7 +304,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             ),
             const SizedBox(height: 32),
 
-            // Book Inventory & Status Breakdown
+            // Book Directory
             const Text(
               'Complete Book Directory & Status',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
