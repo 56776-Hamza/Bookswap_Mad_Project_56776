@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/database/database_service.dart';
+import 'core/services/supabase_service.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/theme_provider.dart';
 import 'providers/auth_provider.dart';
@@ -11,10 +13,15 @@ import 'router/app_router.dart';
 
 /// ---------------------------------------------------------------------------
 /// Main Entry Point of the BookSwap Application
+/// Initializes Supabase Cloud Backend and Embedded SQLite Database Engine.
 /// ---------------------------------------------------------------------------
-void main() {
-  // Ensures Flutter framework widgets and services are initialized before running the app
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Supabase Cloud Backend & Local Database Engine
+  await SupabaseService.initialize();
+  await DatabaseService.instance;
+
   runApp(const BookSwapApp());
 }
 
@@ -26,7 +33,6 @@ class BookSwapApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // MultiProvider registers all state management classes across the application
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()), // Manages Light / Dark mode
@@ -37,7 +43,6 @@ class BookSwapApp extends StatelessWidget {
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
-          // MaterialApp.router wires GoRouter and application themes
           return MaterialApp.router(
             title: 'BookSwap',
             debugShowCheckedModeBanner: false,
